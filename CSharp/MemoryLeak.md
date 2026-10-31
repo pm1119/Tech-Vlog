@@ -1,0 +1,19 @@
+# Memory Leak
+- 메모리 누수라고도 불리며, 객체(메모리 덩어리)를 해제하지 않아 역참조, 즉 말 그대로 메모리가 누수하는 경우에 발생한다.
+- C#에서는 [가비지 컬렉터](../Software/GarbageCollector.md)가 자동으로 메모리를 관리하나, 객체에 대한 참조가 남아있거나 관리되지 않는 리소스다 해제되지 않으면 메모리 누수가 발생한다.
+- 발생하는 경우
+    - [이벤트](delegate/event.md) 핸들러(+= 후 -= 누락) 미해제
+        - 이벤트를 발행한다는 것은 발행자가 구독자를 참조한다는 뜻인데, 이벤트 구독을 -=로 해제하지 않으면 가비지 컬렉터가 객체를 수거하지 못해 메모리에 남게 된다.
+    - [IDisposable](usingandDispose.md) 리소스를 미정리
+        - DbContext, FileStream, HttpClient, SQL 연결 등 비관리 리소스(Unmanaged Resource)를 사용한 뒤 Dispose()를 호출하지 않거나 using 문을 쓰지 않으면 발생한다.
+    - [static](static.md) 변수 및 캐시 누적
+        - static 리스트나 [Dictionary](DataStructure/Dictionary.md)에 데이터를 계속 추가하면서 크기 제한이나 삭제처리를 하지 않을 경우 메모리가 계속 증가하면서 발생한다. 
+    - Closure에 의한 암묵적 참조
+        - [람다식](delegate/Lambda/Lambda.md)이나 [무명 메서드](delegate/Lambda/AnonymousMethod.md) 내부에서 외부 지역 변수를 참조할 경우, 컴파일러가 생성한 숨은 클래스가 객체를 계속 붙잡고 있게 되어 발생한다.
+- 해결법
+    - 이벤트 구독 해지 습관화
+        - 예를 들어, myEvent += OnMyHandler를 사용했다면 객체가 소멸할 때 반드시 myEvent -= OnMyHandler를 호출하거나 WeakEventManager를 사용한다.
+    - [using] 구문 활용
+        - IDisposable을 상속하는 객체는 using (var client = new HttpClient()) { ... } 형태로 블록이 끝나면 즉시 정리되게 한다.
+    - 캐시 크기 제한
+        - Dictionary 등을 캐시로 쓸 때는 LRU(Least Recently Used) 알고리즘이나 만료 정책을 적용해 항목이 무한정 쌓이지 않도록 관리한다.
